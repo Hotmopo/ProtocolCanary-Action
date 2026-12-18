@@ -3,7 +3,7 @@ export const BUILD_OPTIONS = {
   outfile: "dist/index.js",
   bundle: true,
   platform: "node",
-  target: "node20",
+  target: "node24",
   format: "cjs",
   minify: true,
   sourcemap: true,

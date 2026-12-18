@@ -5,8 +5,9 @@
 Node 24. The root [`.nvmrc`](.nvmrc) pins it (`nvm use`), matching the
 `node24` Actions runtime the Action declares in `action.yml` and the
 `node-version: 24` CI uses. `package.json` keeps a looser floor
-(`engines.node >= 20`); any supported Node 20+ can run the tests, but new
-code and local setup should target 24. npm is the package manager; the
+(`engines.node` `^22.12.0 || ^24.0.0 || >=26.0.0`, the range Vitest 5 supports): Node 22.12+
+and 24 can run the tests and are both in the CI matrix, but new code and
+local setup should target 24. Node 20 is no longer supported (#801). npm is the package manager; the
 lockfile (`package-lock.json`) is committed and authoritative.
 
 Three command-line tools must also be on `PATH`: `bash`, `jq`, and
@@ -139,7 +140,7 @@ that your edits are type-correct. It does not write any output files.
 ### Troubleshooting common issues
 
 **`npm ci` fails with peer-dependency errors**
-Ensure you are using Node 20 or later (`node --version`). The lockfile was
+Ensure you are using Node 22.12 or later, or Node 24 (`node --version`). The lockfile was
 generated with Node 24; older major versions may surface resolver differences.
 Run `nvm use` in the repository root if you have nvm installed (`.nvmrc` pins
 Node 24).

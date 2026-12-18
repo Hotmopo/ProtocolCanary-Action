@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import * as zlib from "node:zlib";
 
 import type { FreshBuildResult } from "../helpers/fresh-build";
 import { freshBuild } from "../helpers/fresh-build";
@@ -21,6 +22,12 @@ interface BundleGuardFixture {
   readonly sizeBudgetBytes: number;
   readonly sizeBudgetNote: string;
   readonly allowedUrlHosts: readonly { readonly host: string; readonly from: string }[];
+  readonly committedBundleUncompressedBytes: number;
+  readonly committedBundleCompressedBytes: number;
+  readonly maxSizeBytes: number;
+  readonly warningThresholdBytes: number;
+  readonly maxCompressedSizeBytes: number;
+  readonly warningThresholdCompressedBytes: number;
 }
 const fixture = bundleGuardFixture as unknown as BundleGuardFixture;
 const allowedHosts = new Set(fixture.allowedUrlHosts.map((entry) => entry.host));
@@ -129,6 +136,47 @@ describe("bundle guard", () => {
 
   it("matches the committed bundle size recorded in the fixture", () => {
     expect(Buffer.byteLength(committed, "utf8")).toBe(fixture.committedBundleBytes);
+  });
+
+  // #799: every measured field must describe the committed bundle, and every
+  // threshold must keep its intended place relative to that measurement.
+  describe("fixture metrics and thresholds (#799)", () => {
+    const committedBytes = Buffer.from(committed, "utf8");
+
+    it("records the measured uncompressed and gzipped sizes of the committed bundle", () => {
+      expect(fixture.committedBundleUncompressedBytes).toBe(committedBytes.length);
+      expect(fixture.committedBundleUncompressedBytes).toBe(fixture.committedBundleBytes);
+      // gzip output varies slightly between the zlib builds Node ships, so the
+      // recorded Node 24 figure must be within 2% of this runtime's measurement.
+      const gzipped = zlib.gzipSync(committedBytes).length;
+      expect(Math.abs(fixture.committedBundleCompressedBytes - gzipped) / gzipped).toBeLessThan(0.02);
+    });
+
+    it("keeps maxSizeBytes as the same value the build enforces", () => {
+      expect(fixture.maxSizeBytes).toBe(fixture.sizeBudgetBytes);
+    });
+
+    it("orders measured size < warning < budget, uncompressed and gzipped", () => {
+      expect(fixture.committedBundleBytes).toBeLessThan(fixture.warningThresholdBytes);
+      expect(fixture.warningThresholdBytes).toBeLessThan(fixture.sizeBudgetBytes);
+      expect(fixture.committedBundleCompressedBytes).toBeLessThan(fixture.warningThresholdCompressedBytes);
+      expect(fixture.warningThresholdCompressedBytes).toBeLessThan(fixture.maxCompressedSizeBytes);
+    });
+
+    it("dates the measurement and states the recorded numbers in the note", () => {
+      expect(fixture.measuredAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const note = fixture.sizeBudgetNote;
+      for (const value of [
+        fixture.committedBundleBytes,
+        fixture.committedBundleCompressedBytes,
+        fixture.sizeBudgetBytes,
+        fixture.sizeBudgetBytes - fixture.committedBundleBytes,
+        fixture.warningThresholdBytes,
+      ]) {
+        expect(note, `note must mention ${value.toLocaleString("en-US")}`).toContain(value.toLocaleString("en-US"));
+      }
+      expect(note).toContain(fixture.measuredAt);
+    });
   });
 
   it("fresh build is byte-identical to the committed bundle", async () => {

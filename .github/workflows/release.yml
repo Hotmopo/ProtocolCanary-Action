@@ -19,7 +19,9 @@ jobs:
     name: verify and publish
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # #802: the coverage run below replaces `npm test` and takes longer, so
+    # this matches the 15 minutes ci.yml's test job allows for the same gates.
+    timeout-minutes: 15
     permissions:
       contents: write
       id-token: write
@@ -44,14 +46,28 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # #802: a release must not pass a weaker gate than a pull request.
+      # These are the same npm scripts ci.yml runs, and every one of them
+      # runs before anything is stamped, tagged, attested or published.
+      - name: Audit production dependencies
+        run: npm run audit
+
+      - name: Check production dependency licenses
+        run: npm run check:licenses
+
+      - name: Check tracked root files
+        run: npm run check:root
+
       - name: Typecheck
         run: npm run typecheck
 
       - name: Lint
         run: npm run lint
 
-      - name: Test
-        run: npm test
+      # Coverage replaces the plain `npm test`: it runs the same suite once
+      # and also enforces the coverage thresholds in vitest.config.ts.
+      - name: Test with coverage
+        run: npm run test:coverage
 
       - name: Build
         run: npm run build

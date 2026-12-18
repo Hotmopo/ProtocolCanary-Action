@@ -50,7 +50,7 @@ describe("BUILD_OPTIONS", () => {
     expect(BUILD_OPTIONS.outfile).toBe("dist/index.js");
     expect(BUILD_OPTIONS.bundle).toBe(true);
     expect(BUILD_OPTIONS.platform).toBe("node");
-    expect(BUILD_OPTIONS.target).toBe("node20");
+    expect(BUILD_OPTIONS.target).toBe("node24");
     expect(BUILD_OPTIONS.format).toBe("cjs");
   });
 });
