@@ -25,7 +25,9 @@
     "check:root": "node scripts/check-root-files.mjs",
     "lint": "eslint src tests scripts",
     "audit": "npm audit --omit=dev --audit-level=high",
-    "check:licenses": "node scripts/check-licenses.mjs"
+    "check:licenses": "node scripts/check-licenses.mjs",
+    "typecheck:scripts": "tsc --noEmit -p scripts/tsconfig.json",
+    "check:notices": "node scripts/third-party-notices.mjs --check"
   },
   "dependencies": {
     "@actions/artifact": "^6.3.1",

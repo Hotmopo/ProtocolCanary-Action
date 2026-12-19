@@ -22,16 +22,14 @@ export default defineConfig({
       include: ["src/**/*"],
       reportsDirectory: "coverage",
       reporter: ["text", "html", "lcov"],
-      // Baseline measured on main (statements 93.98, branches 86.43,
-      // functions 97.48, lines 93.85). Each threshold is a fixed 2-point
-      // margin below the baseline rounded down so ordinary refactors don't
-      // trip it. The numbers should be raised once #357 and #358 merge,
-      // not before.
+      // Baseline measured on 2026-12-19 (statements 94.83, branches 89.20,
+      // functions 98.00, lines 94.95). Thresholds sit ~2 points below the
+      // measured baseline to catch regressions while allowing normal variance.
       thresholds: {
-        statements: 91,
-        branches: 84,
-        functions: 95,
-        lines: 91,
+        statements: 92,
+        branches: 87,
+        functions: 96,
+        lines: 92,
       },
     },
   },

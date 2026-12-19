@@ -29,6 +29,7 @@ Usage:
 
 Options:
   --output <file>   Write notices to <file> (default: ${OUTPUT_FILE})
+  --check [file]    Verify notices match <file> (default: ${OUTPUT_FILE}); do not write
   --stdout          Write notices to stdout instead of a file
   -h, --help        Show this help message and exit
 `;
@@ -330,6 +331,8 @@ if (isDirectExecution) {
   const args = process.argv.slice(2);
   /** @type {string | undefined} */
   let outputPath = path.join(DEFAULT_ROOT, OUTPUT_FILE);
+  /** @type {string | undefined} */
+  let checkPath;
   let showHelp = false;
 
   for (let index = 0; index < args.length; index++) {
@@ -351,6 +354,19 @@ if (isDirectExecution) {
         console.error(`Output path for --output is a directory, expected a file path: ${outputPath}. Run with --help for usage.`);
         process.exit(2);
       }
+    } else if (arg === "--check") {
+      const value = args[index + 1];
+      if (value === undefined || value.trim() === "" || value.startsWith("-")) {
+        checkPath = path.join(DEFAULT_ROOT, OUTPUT_FILE);
+      } else {
+        index++;
+        checkPath = path.resolve(value);
+      }
+      const existingStat = fs.statSync(checkPath, { throwIfNoEntry: false });
+      if (existingStat !== undefined && existingStat.isDirectory()) {
+        console.error(`Path for --check is a directory, expected a file path: ${checkPath}. Run with --help for usage.`);
+        process.exit(2);
+      }
     } else if (typeof arg === "string" && arg.startsWith("-")) {
       console.error(`Unknown option: ${arg}. Run with --help for usage.`);
       process.exit(2);
@@ -367,7 +383,21 @@ if (isDirectExecution) {
 
   try {
     const notices = await generateNotices(DEFAULT_ROOT);
-    if (outputPath === undefined) {
+    if (checkPath !== undefined) {
+      let existing;
+      try {
+        existing = fs.readFileSync(checkPath, "utf8");
+      } catch (error) {
+        console.error(`Failed to read notices file ${checkPath}: ${error instanceof Error ? error.message : String(error)}`);
+        process.exit(1);
+      }
+      if (existing !== notices) {
+        console.error(`Third-party notices are out of date: ${checkPath}`);
+        console.error("Run 'node scripts/third-party-notices.mjs --output THIRD_PARTY_NOTICES.txt' to regenerate.");
+        process.exit(1);
+      }
+      console.log(`Third-party notices are up to date (${String(inventoryKeys(notices).length)} bundled copies)`);
+    } else if (outputPath === undefined) {
       process.stdout.write(notices);
     } else {
       fs.mkdirSync(path.dirname(outputPath), { recursive: true });
