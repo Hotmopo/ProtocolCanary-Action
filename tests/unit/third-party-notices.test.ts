@@ -120,6 +120,20 @@ describe("scripts/third-party-notices.mjs CLI and types (#814)", () => {
     expect(inventoryKeys(written).length).toBeGreaterThan(0);
   });
 
+  it("--check exits 0 when notices are current and 1 when stale without rewriting", () => {
+    const result = runCli(["--check"]);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Third-party notices are up to date");
+    expect(result.stderr).toBe("");
+
+    const stale = path.join(TMP_DIR, "stale-notices.txt");
+    fs.writeFileSync(stale, "stale\n", "utf8");
+    const staleResult = runCli(["--check", stale]);
+    expect(staleResult.status).toBe(1);
+    expect(staleResult.stderr).toContain("out of date");
+    expect(fs.readFileSync(stale, "utf8")).toBe("stale\n");
+  });
+
   it("rejects missing or empty --output values with exit code 2", () => {
     const missing = runCli(["--output"]);
     expect(missing.status).toBe(2);

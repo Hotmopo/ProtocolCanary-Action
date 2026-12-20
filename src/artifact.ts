@@ -195,13 +195,14 @@ export async function uploadReport(
 /**
  * The artifact name for the Execution Receipt of the current workflow run:
  * `stellar-canary-receipt-<run-id>`, falling back to a short unique suffix
- * when `GITHUB_RUN_ID` is unavailable (outside a workflow) so the name is
- * never empty or colliding with itself.
+ * when `GITHUB_RUN_ID` is unavailable (outside a workflow) or when the
+ * run ID sanitizes to an empty string, so the name is never empty or
+ * colliding with itself.
  */
 export function receiptArtifactName(runId: string | undefined): string {
-  const id = runId?.trim() ?? "";
-  if (id !== "") {
-    return `${RECEIPT_ARTIFACT_PREFIX}-${sanitizeDifferentiator(id)}`;
+  const sanitized = sanitizeDifferentiator(runId ?? "");
+  if (sanitized !== "") {
+    return `${RECEIPT_ARTIFACT_PREFIX}-${sanitized}`;
   }
   const unique = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   return `${RECEIPT_ARTIFACT_PREFIX}-${unique}`;

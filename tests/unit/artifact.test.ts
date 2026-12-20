@@ -567,6 +567,14 @@ describe("receiptArtifactName (#365)", () => {
     }
   });
 
+  it("falls back to a short unique suffix when the run id sanitizes to empty (#848)", () => {
+    for (const id of ["!!!", "///", " \t "]) {
+      const name = receiptArtifactName(id);
+      expect(name).toMatch(new RegExp(`^${RECEIPT_ARTIFACT_PREFIX}-[a-z0-9]+(-[a-z0-9]+)?$`));
+      expect(name).not.toBe(`${RECEIPT_ARTIFACT_PREFIX}-`);
+    }
+  });
+
   it("trims a padded run id to its documented name", () => {
     expect(receiptArtifactName("  4321  ")).toBe(`${RECEIPT_ARTIFACT_PREFIX}-4321`);
   });
