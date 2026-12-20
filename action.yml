@@ -66,10 +66,11 @@ inputs:
       Expected Stellar network passphrase for RPC identity verification.
       Forwarded as `--network-passphrase` by Protocol-Canary 0.3.0 and newer.
       An explicit passphrase overrides the well-known passphrase for `network`;
-      use it for private networks or intentional endpoint overrides. Must not
-      be empty or contain control characters.
+      use it for private networks or intentional endpoint overrides. If omitted
+      or set to empty/whitespace-only, the passphrase is unset and the engine
+      uses its well-known passphrase for the selected network. Must not
+      contain control characters when provided.
     required: false
-    default: "\u0001"
 
   rpc-max-retries:
     description: >-
@@ -385,10 +386,10 @@ inputs:
       containing TOKEN, SECRET, PASSWORD, PASSWD, CREDENTIAL, PRIVATE_KEY,
       API_KEY, ACCESS_KEY, SESSION, PASSPHRASE, or AUTH) fails the run instead of being
       forwarded. Each forwarded name is logged at info level — never its
-      value — so the job log shows what left the Action. Empty by default:
-      the child processes never inherit the job environment. See SECURITY.md
-      for the default allow-list and the compatibility and security
-      trade-offs.
+      value — so the job log shows what left the Action. Empty or
+      whitespace-only inputs yield no names forwarded; the child processes
+      never inherit the job environment. See SECURITY.md for the default
+      allow-list and the compatibility and security trade-offs.
     required: false
 
   generate-receipt:

@@ -105,6 +105,8 @@ Every input is optional (`required: false` in `workflow_call.inputs`).
 | `fixtures-version` | string | no | `""` | Fixture-pack release tag, e.g. `v1.2.0`. Validated by the Action, but **not forwarded to the engine**: `stellar-canary` has no fixture-pack flag, so the run still reads `<project-root>/fixtures`. Check that pack out into `fixtures-dir` to pin it. |
 | `fail-on-warning` | boolean | no | `false` | Forwarded directly to the Action's `fail-on-warning` input (`--fail-on-warning` on Protocol-Canary v0.3.0+; older engine releases log a note instead). |
 | `baseline-report` | string | no | `""` | Path to a previous report. The Action validates that the file exists and is a schemaVersion 1 report for the same target protocol; the engine's diff command is not released, so a supplied baseline leaves `diff-verdict` as `unavailable` and the run is not compared. |
+| `version` | string | no | `0.2.0` | Protocol Canary version to install and run, without a leading `v` (for example `0.2.0`). This must match a real release tag on `StellarCanary/Protocol-Canary`. Reproducibility matters: this Action never tracks `main` or an unpinned "latest" build. Forwarded as the Action's `version` input. |
+| `strict-integrity` | boolean | no | `false` | Fail the check when supported engines report warnings. Default `false` preserves the historical degrade-to-pinning behaviour. When `true`, source-built binaries are rejected if they have no applicable published release checksum. Forwarded as the Action's `strict-integrity` input. |
 
 `config` is not an input: the workflow passes `<project-root>/.stellar-canary.toml`
 only when that file exists, so a project without a configuration file keeps
@@ -145,7 +147,9 @@ defaults (for example the engine `version`).
 | `baseline-report` | `baseline-report` | Forwarded unchanged. |
 | `github-token` **secret** | `github-token` input | Forwarded as `secrets.github-token \|\| github.token`. |
 | — | `upload-report`, `annotations` | Always `"true"`. |
-| — | `version`, `network`, `rpc-url`, `timeout-minutes`, and the rest | Not exposed; the Action defaults apply. Use the single-step Action to set them. |
+| `version` | `version` | Forwarded unchanged. |
+| `strict-integrity` | `strict-integrity` | Forwarded unchanged. |
+| — | `network`, `rpc-url`, `timeout-minutes`, and the rest | Not exposed; the Action defaults apply. Use the single-step Action to set them. |
 
 ## Secrets
 
