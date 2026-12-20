@@ -177,6 +177,149 @@ The two conditions are independent on purpose: a receipt exists whenever the
 report was parsable and receipts were requested, while promotion needs both the
 verdict and full coverage.
 
+## Output reference
+
+The v2 Action line publishes the following outputs, all declared in
+[`action.yml`](../action.yml). Callers can consume these via
+`steps.canary.outputs.<name>`.
+
+#### `status`
+
+Overall result reported by Canary: `pass`, `warning`, `fail`,
+`error`, or `execution-failed` (set by the Action itself when
+Canary could not produce a report at all).
+
+#### `passed`
+
+Number of checks that passed.
+
+#### `warnings`
+
+Number of checks that produced a warning.
+
+#### `failures`
+
+Number of checks that failed a compatibility assertion.
+
+#### `errors`
+
+Number of checks that could not complete due to an execution error.
+
+#### `total`
+
+Total number of checks in the report counts. Explicitly set to `0` on
+an execution failure, like the other counts.
+
+#### `skipped`
+
+Number of checks skipped. Explicitly set to `0` on an execution failure,
+like the other counts.
+
+#### `replayed-count`
+
+Number of checks whose results were replayed from Protocol Canary's
+result cache instead of executed in this run (a result with
+`source: "cache"`, or an equivalent replayed/cached flag). Counts
+results carrying any replayed marker; engines whose reports predate
+the cache produce `0`. Explicitly set to `0` on an execution failure,
+like the other counts.
+
+#### `engine-version`
+
+Protocol Canary engine version that produced the result, read from the
+installed binary. On an execution failure, set to the resolved version if
+installation succeeded, or an empty string if installation failed.
+
+#### `observed-protocol`
+
+Stellar protocol version reported by the network during live checks
+(`network.observedProtocol`), or an empty string when the report has no
+network object. Explicitly set to an empty string on an execution failure.
+
+#### `pack-protocol`
+
+Protocol version of the resolved fixture pack, as an integer string,
+when a pack identity is recorded in the report or pinned with the
+`fixtures-pack-protocol` input. Empty when no external fixture pack is
+in use or the identity is not recorded.
+
+#### `pack-version`
+
+Release tag/version of the resolved fixture pack, when recorded in the
+report or pinned with the `fixtures-pack-version` input. Empty when no
+external fixture pack is in use or the identity is not recorded.
+
+#### `pack-digest`
+
+Canonical content digest of the resolved fixture pack, formatted as
+`sha256:<64 lowercase hex>`, when the report records one. Empty when no
+external fixture pack is in use, the digest is not recorded, or the
+recorded value is malformed; the Action never fabricates a digest.
+
+#### `report`
+
+Absolute path to the generated JSON report file. Only set when Canary
+produced output to parse; explicitly cleared to an empty string on an
+execution failure (when status is `execution-failed`), like the other
+report-derived outputs; `passed`/`warnings`/`failures`/`errors` are
+explicitly set to `0` in that case.
+
+#### `coverage-state`
+
+How completely the fixture set was exercised: `full` when every
+discovered fixture ran and nothing was skipped, `partial` when at
+least one fixture ran but others were skipped, and `none` when no
+fixture ran at all (an empty run, or an execution failure). Set on
+every path, including an execution failure, where it is always
+`none`. Intended for a downstream job that gates a promotion on
+coverage rather than on `status` alone; `none` is the conservative
+default for a run that cannot prove it executed the fixtures.
+
+#### `receipt-path`
+
+The Execution Receipt is the per-run provenance record (`receiptVersion: 1`):
+engine version and engine build commit, fixture-pack digest, target protocol,
+observed protocol, and timestamp. It is produced only when you opt in with
+`generate-receipt: "true"`.
+
+- `receipt-path` is the absolute path to the receipt JSON in the runner temp
+  directory. Each invocation writes a distinct file, so a later step cannot
+  overwrite an earlier receipt. The output is set only when receipt generation
+  is enabled and Canary produced a parsable report; it is unset otherwise,
+  including on an execution failure.
+- The Action also uploads that file as the `stellar-canary-receipt-<run-id>`
+  artifact, so the archived copy is scoped to the run rather than to a name a
+  later run could replace.
+- Fields the installed engine's report does not carry, such as an older release
+  without `engineCommit` or `packDigest`, are recorded as `unknown`. The Action
+  never substitutes a plausible value.
+
+A receipt is a provenance record, not a signed attestation: it reports what the
+Action observed on that runner. Archive it alongside the JSON report it
+describes, and gate archival on the output being present rather than on the
+verdict, because a receipt can exist for a run that failed its checks.
+
+#### `junit-report-path`
+
+Absolute path to the generated JUnit XML file. Only set when
+`junit-report` is `true` and the engine's `report --format junit`
+command succeeded; explicitly cleared to an empty string otherwise (input
+disabled, engine without the command, or a failed/empty render) and on
+an execution failure.
+A failed render is always a warning, never a status change.
+
+#### `artifact-name`
+
+Name of the uploaded report artifact. Empty if upload was disabled
+or failed, or on an execution failure. Reflects the fallback name
+if a name collision occurred.
+
+#### `artifact-id`
+
+GitHub artifact ID of the uploaded report artifact. Empty if upload
+was disabled or failed, if the client did not return an ID, or on
+an execution failure.
+
 ## Verification status
 
 The tagged engine changelog documents the behavior changes above. This Action's

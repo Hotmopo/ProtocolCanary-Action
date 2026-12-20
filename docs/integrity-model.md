@@ -19,7 +19,7 @@ trusted context to a more trusted one. This Action has five:
 
 | # | Boundary | Crosses | Enforced by |
 |---|---|---|---|
-| 1 | Workflow author → Action | Action inputs (`action.yml`) | `src/inputs.ts` validation: strict boolean literals, integer formats, `https://`-only `rpc-url` (localhost exempt), `config` must be an existing regular file resolved before forwarding |
+| 1 | Workflow author → Action | Action inputs (`action.yml`) | `src/inputs.ts` validation: strict boolean literals, integer formats, `https://`-only `rpc-url` (localhost exempt), `config` must be an existing regular file resolved before forwarding; `ConfigNotFound` error when config file missing |
 | 2 | GitHub REST API → Action | Release tag/commit resolution, checksum manifests | `src/canary.ts` + `src/version.ts`: HTTPS-only requests, no redirect following, non-200 is an error, malformed JSON/manifests are "unverifiable", never "verified" |
 | 3 | Installed binary → executed binary | Source build or downloaded release binary, with recorded origin | Source builds use the resolved commit/tag pin and an install-time digest; downloaded release binaries require the exact asset checksum. Strict mode rejects source builds (see below). |
 | 4 | Engine output → reporting layer | Canary stdout JSON, stderr | `src/output.ts` schema-validated parsing; `src/summary.ts` fences external diagnostics against markdown injection; `src/redact.ts` neutralises workflow-command sequences |
@@ -36,6 +36,9 @@ for the least-privilege consumption pattern).
 
 - The engine version is pinned to an immutable commit resolved from the
   requested release tag wherever possible.
+- **A usable `stellar-canary` binary must be found or installed**, throwing
+  `CanaryNotFound` error if neither the cached binary nor a requested release
+  can be obtained.
 - Source-built binaries are never compared with published release
   checksums. The Action performs no manifest lookup for that origin and
   explains the commit/tag guarantee at info level. Source builds saved to
@@ -46,8 +49,16 @@ for the least-privilege consumption pattern).
   publishes `stellar-canary-linux-x86_64`; neither a generic binary name nor
   an entry for another platform can substitute for it. Path-prefixed names
   are not reduced to their basename. A missing exact entry, unavailable
-  manifest, or digest mismatch aborts (`InstallationFailed`) before the
+  manifest, or checksum mismatch (`ChecksumMismatch`) aborts (`InstallationFailed`) before the
   downloaded binary runs, in both default and strict modes.
+- The engine may fail to execute or exceed its allotted execution time,
+  throwing `CanaryExecutionFailed` or `Timeout` errors respectively.
+- Action input validation rejects invalid inputs before Canary runs,
+  throwing `InvalidInput` errors for malformed values.
+- The engine's stdout may not parse as a valid report, throwing `InvalidReport`
+  error if the output does not match the documented schema.
+- The summary may fail to publish, throwing `SummaryPublishFailed` error if the
+  job summary cannot be written.
 - The release-asset downloader makes one HTTPS request to a `github.com`
   release URL. Any 3xx is rejected before `Location` is parsed or requested.
   It removes partial files, and the Engine installer logs its permitted
@@ -57,10 +68,6 @@ for the least-privilege consumption pattern).
   They reject userinfo, encoded authorities, non-default ports, HTTP, and
   malformed URLs before opening a request. Release assets and every other
   host receive no token.
-
-**What is deliberately *not* guaranteed (decision D-07, deferred):**
-checksums and commit pins are data-integrity mechanisms — they detect
-accidental corruption and post-publication substitution of an artifact.
 They are not proof of the release author's identity, authenticity, or
 endorsement, because `Protocol-Canary` publishes no signatures (no GPG or
 minisign identities, no Sigstore bundles). A checksum manifest published
