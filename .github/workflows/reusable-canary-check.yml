@@ -55,6 +55,24 @@ on:
         required: false
         type: string
         default: ""
+      version:
+        description: >-
+          Protocol Canary version to install and run, without a leading `v`
+          (for example `0.2.0`). This must match a real release tag on
+          `StellarCanary/Protocol-Canary`. Reproducibility matters: this
+          Action never tracks `main` or an unpinned "latest" build.
+        required: false
+        type: string
+        default: "0.2.0"
+      strict-integrity:
+        description: >-
+          Fail the check when supported engines report warnings. Default `false`
+          preserves the historical degrade-to-pinning behaviour. When `true`,
+          source-built binaries are rejected if they have no applicable
+          published release checksum.
+        required: false
+        type: boolean
+        default: "false"
     outputs:
       report-path:
         description: Absolute path to the generated JSON report, empty on an execution failure.
@@ -133,6 +151,8 @@ jobs:
           fixtures-pack-version: ${{ inputs.fixtures-version }}
           fail-on-warning: ${{ inputs.fail-on-warning }}
           baseline-report: ${{ inputs.baseline-report }}
+          version: ${{ inputs.version }}
+          strict-integrity: ${{ inputs.strict-integrity }}
           github-token: ${{ secrets.github-token || github.token }}
           upload-report: "true"
           annotations: "true"

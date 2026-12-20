@@ -316,13 +316,12 @@ describe("reusable-workflow.md matches the workflow_call contract (#840)", () =>
     const mapping = tableRows("## Reusable workflow vs single-step Action inputs");
     expect(withs["fixtures-pack-version"]).toBe("${{ inputs.fixtures-version }}");
     expect(mapping.get("fixtures-version")?.[1]).toContain("`fixtures-pack-version`");
-    for (const name of ["protocol", "fail-on-warning", "baseline-report"]) {
+    for (const name of ["protocol", "fail-on-warning", "baseline-report", "version", "strict-integrity"]) {
       expect(withs[name], `${name} forwarded`).toBe(`\${{ inputs.${name} }}`);
       expect(mapping.get(name)?.[2], `${name} mapping`).toBe("Forwarded unchanged.");
     }
     expect(withs["github-token"]).toBe("${{ secrets.github-token || github.token }}");
     expect(withs).not.toHaveProperty("working-directory");
-    expect(withs).not.toHaveProperty("version");
     expect(withs["upload-report"]).toBe("true");
     expect(withs.annotations).toBe("true");
   });

@@ -102,6 +102,8 @@ describe("reusable-canary-check workflow (#366)", () => {
       "fixtures-version",
       "fail-on-warning",
       "baseline-report",
+      "version",
+      "strict-integrity",
     ]);
 
     for (const input of INPUTS) {
